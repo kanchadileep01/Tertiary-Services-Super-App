@@ -1,0 +1,146 @@
+Tertiary Services Super App: tech stack and how it works
+
+1. The tech stack
+
+Layer	Technology	What it does here
+
+Frontend	React 18 + Vite 5	The web app. Vite is the dev server and build tool
+	React Router 6	Page routing (/hospitality, /finance/wallet, …) and role-protected routes
+	Plain CSS (one styles.css)	Styling with design tokens, light/dark mode, and one accent colour per module
+
+
+Backend	Node.js + Express 4	The REST API (/api/v1/...)
+	MySQL 8 (MariaDB also works) via mysql2	The single shared database
+	zod	Validates every request body and query
+	bcryptjs	Password hashing
+	jsonwebtoken	Signed session token, stored in an HTTP-only cookie
+	helmet, cors, express-rate-limit, cookie-parser	Security headers, a strict origin list, brute-force limits, cookie reading
+	dotenv	Configuration from .env
+
+
+Testing	Node’s built-in node:test + supertest	96 automated tests against a real database
+Tooling	nodemon, concurrently	Auto-restart in development, and running both apps with one command
+
+I deliberately kept the dependency list small. There is no ORM (the SQL is written by hand), no CSS framework, and no state library. Every query and every rule is visible and easy to explain.
+
+2. The big picture
+
+One login gives access to four service modules, all built on one shared backend and database.
+
+
+Browser (React app, port 5173)
+        │  fetch /api/v1/...  (cookie + custom header)
+        ▼
+Express API (port 4000)
+   middleware: request id → helmet → CORS → JSON parser → cookies → CSRF guard
+        │
+   routers: auth · users · dashboard · notifications
+            hospitality · entertainment · retail · finance
+            admin (users, roles, audit) + operator "manage" routers
+        │
+   services: audit · notifications · idempotency · wallet · orders · rules
+        ▼
+MySQL: users, roles, bookings, tickets, orders, ledger, audit_logs, ...
+
+In development the Vite server proxies /api to the backend, so the browser sees one origin. That keeps cookies first-party and avoids CORS problems.
+
+
+Folder layout
+backend/
+  migrations/   001–004 .sql files (schema, applied in order)
+  seed/         demo data (idempotent)
+  src/
+    config/     env + database pool
+    middleware/ auth, security (CSRF, rate limit), error handling
+    utils/      money (cents), dates, validators, masking, references
+    services/   audit, notifications, idempotency, wallet, orders, rules
+    modules/    one folder per feature area (routes.js = customer API,
+                manage.js = operator API)
+  tests/        unit + integration tests
+frontend/src/
+  components/ context/ pages/ services/api.js  styles.css
+docs/           the PRD + API.md
+3. The people (roles)
+
+Six roles are stored in the database:
+
+
+customer: everyone who registers.
+admin: users, roles, audit log, and every module.
+hospitality_operator, event_operator, retail_operator, finance_operator: each manages only their own sector.
+
+Roles are re-read from the database on every request. If an admin suspends a user or removes a role, it takes effect immediately, not when their token expires.
+
+
+4. The four modules
+Hospitality (hotel bookings)
+Customer: searches rooms by dates, guests, price and area. Rooms already booked for those dates are hidden. The room page checks availability and shows the live price. Booking, “My bookings” (upcoming/past), and cancellation are all there.
+Operator: manages properties and rooms, and works a booking queue with a state machine: pending → confirmed → checked in → checked out, plus cancelled and no-show.
+Key rules:
+Each room is one bookable unit, and overlapping dates are refused.
+The booking price is saved at booking time, so later price changes don’t rewrite history.
+Free cancellation runs until 24 hours before check-in.
+Entertainment (events and tickets)
+Customer: browses published, upcoming events, sees live remaining tickets per ticket type, reserves tickets (max 10), and cancels them.
+Organiser: creates events as drafts, adds ticket types, publishes, edits, and exports an attendee list as CSV.
+Cancelling an event marks every reservation as event-cancelled and notifies every customer, all in one transaction.
+CSV export neutralises “formula injection”: cells starting with = or + can’t run as spreadsheet formulas.
+Retail (shop)
+Customer:
+Searches products by category, price, stock and sort order.
+A private cart always shows live prices and flags items that ran out.
+Checkout takes a delivery address and a simulated payment.
+Order history shows a progress tracker, and orders can be cancelled until processing starts.
+Operator:
+Order queue with delivery addresses.
+Product create, edit and deactivate.
+Stock adjusted by a change (+25, −5) with a required reason. Stock is never “set to N”, so a correction can’t overwrite stock sold a moment earlier.
+Money maths is in integer cents: 8% tax, 5.00 shipping, free over 50.00.
+Finance (all simulated)
+Expenses: personal tracking with categories (built-in or your own), filters, and exact summaries by category and month.
+Demo wallet: the balance comes from a ledger. Customers can add funds, withdraw, and send to another user by email. Every finance screen shows “SIMULATED — NO REAL MONEY”.
+Finance operator: sees totals and masked identities (Casey C., c***@tssa.test), can reverse transactions, and can run a ledger integrity check.
+The ledger is append-only. Database triggers block edits and deletes, so corrections are new “reversal” entries. The wallet balance also has a database check that it can never go negative.
+5. Techniques that make it robust
+
+These matter most if you are asked to explain the project.
+
+Transactions and row locking. Anything with several steps (booking, checkout, transfer) runs in one database transaction. The contended row is locked first (SELECT … FOR UPDATE), then rechecked, then written. This stops two people taking the last ticket or the last unit of stock.
+Consistent lock ordering. Checkout locks products in id order, and transfers lock both wallets in id order. Two people paying each other at the same moment can’t deadlock. The tests prove it.
+Guarded updates plus database constraints. For example UPDATE products SET stock = stock - ? WHERE stock >= ?. As a last line of defence, the database has CHECK and UNSIGNED constraints, so even a bug can’t oversell or overdraw.
+Idempotency keys. The browser sends an Idempotency-Key with each submit. A double-click or network retry replays the first response instead of creating a second booking, order or transfer.
+Snapshots. Bookings, reservations and orders store the price, name and SKU at purchase time.
+State machines. Booking and order statuses can only move along allowed transitions. Illegal moves return a 409.
+Money as cents and strings. Amounts are computed in integer cents and sent as strings like "25.50", so there is no floating-point error (the classic 0.1 + 0.2 problem).
+Audit log. Important actions record who did what to what and when. Passwords, tokens and delivery addresses are never written to it.
+Notifications. An in-app bell with unread count for bookings, orders, transfers, reversals, and event cancellations.
+Privacy by design.
+Customers only ever see their own records. Someone else’s id returns 404, the same as a missing record.
+Operators see only their own sector.
+Delivery addresses are visible only to the order’s owner and the store staff.
+6. Security baseline
+Passwords are hashed with bcrypt (cost 12).
+Sessions are an HTTP-only cookie with SameSite=Lax (Secure in production), so scripts can’t read the token.
+Every write must carry an X-Requested-With header, which blocks cross-site request forgery.
+CORS allows only your configured origins.
+Zod “strict” schemas reject unexpected fields, so nobody can self-assign a role by adding "role":"admin" to a request.
+All SQL is parameterised. Sort options are whitelisted, so a value like price;DROP TABLE users is rejected.
+Login errors are generic (“Email or password is incorrect”), and auth and transfer endpoints are rate-limited.
+Errors share one shape with a request id and never leak stack traces.
+7. Testing
+96 tests, run with npm test. Each test file rebuilds a fresh test database, so results are repeatable.
+They cover normal flows plus the hard cases: 6 simultaneous bookings of one room (exactly 1 wins), 12 buyers for 5 tickets (exactly 5 win), 10 shoppers for the last 5 units, 10 withdrawals racing a 100.00 balance (exactly 3 succeed), 20 transfers racing in both directions (money conserved), and tamper detection on the ledger.
+8. How to run it
+powershell
+# from the top folder, after creating backend\.env
+npm install
+npm run db:reset
+npm run dev        # app on http://localhost:5173
+
+Demo logins are in the README, for example customer@tssa.test / Customer#12345.
+
+9. Honest status
+Done: Phases 0–4 (foundation, identity, hospitality, entertainment, retail, finance).
+Not done yet: Phase 5, which covers admin reports, an accessibility and performance pass, and deployment notes.
+Not yet verified: I tested the API thoroughly and confirmed the frontend builds and serves, but I could not open the screens in a real browser, so check the layouts visually.
+Simulated by design: no real payments or banking. All “money” is demo records.

@@ -14,7 +14,17 @@ Student prototype built from `docs/Tertiary_Services_Super_App_PRD.docx`. **All 
 | Phase 2: Hospitality + Entertainment (browse/search, booking, reservations, cancellation, operator consoles, notifications) | Done |
 | Phase 3: Retail (catalogue, cart, stock-safe checkout, orders, store-operator console) | Done |
 | Phase 4: Finance (expenses, demo wallet and ledger, simulated transfers, operator oversight) | Done |
-| Phase 5: Admin reports, notification polish, accessibility and performance pass, deployment notes | Next |
+| Phase 5: AI Enhancements (Smart Search, Floating Chatbot, Recommendations, Financial Insights) | Done |
+| Phase 6: Admin reports, notification polish, accessibility and performance pass, deployment notes | Next |
+
+### What the AI Enhancement adds
+
+- **Global AI Smart Search:** Natural-language search across Hospitality, Entertainment, Retail, and Finance. Understands user intents, budget caps, locations, and categories, returning structured live MySQL records. Includes live autocomplete and search history.
+- **AI Chatbot & Concierge:** Floating conversational assistant accessible from any screen with contextual awareness of the active module (`hospitality`, `entertainment`, `retail`, `finance`, or `general`). Powered by Gemini backend integration with resilient built-in fallback NLP.
+- **Authorized Tool Execution & Function Calling:** Directly queries rooms, live availability, events, ticket remaining capacities, product comparisons, order tracking, and expense breakdowns with strict RBAC and user-data scoping.
+- **Action Confirmation Gates:** State-changing requests (booking rooms or simulated transfers) require explicit user confirmation before any transaction is executed.
+- **Recommended for You:** Grounded recommendations based on user order history and activity, strictly avoiding hallucinated products or inventory.
+- **AI Insights:** Personal expense breakdowns, category share bars, and cross-sector super-app engagement analytics. All finance interactions maintain the mandatory simulated disclaimer.
 
 Implemented requirements: FR-AUTH-01..04, FR-PROF-01, FR-DASH-01, FR-ADM-01, FR-ADM-03, FR-AUD-01, FR-SEARCH-01, FR-NOT-01 (in-app), NFR-03/04/10 baseline, plus the hospitality and entertainment functional requirements (browse, availability, booking, cancellation, operator management, attendee export).
 

@@ -4,6 +4,9 @@ import { api, money } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { MODULES } from '../modules.js';
 import ActivityList from '../components/ActivityList.jsx';
+import AISearchBar from '../components/AISearchBar.jsx';
+import AIRecommendations from '../components/AIRecommendations.jsx';
+import AIInsights from '../components/AIInsights.jsx';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -23,6 +26,11 @@ export default function Dashboard() {
       <h1>Hello, {user.name.split(' ')[0]}</h1>
       <p className="muted lead">Everything you’ve booked, bought, and tracked, in one place.</p>
 
+      {/* Global AI Smart Search */}
+      <section className="dashboard-ai-search">
+        <AISearchBar />
+      </section>
+
       <section aria-label="Services" className="modules">
         {MODULES.map((m) => (
           <Link key={m.key} to={m.path} className={`module-tile mod-${m.key}`}>
@@ -33,6 +41,12 @@ export default function Dashboard() {
         ))}
       </section>
       {s === false && <p className="form-error" role="alert">Couldn’t load your summary. Refresh to try again.</p>}
+
+      {/* AI Recommendations */}
+      <AIRecommendations />
+
+      {/* AI Insights */}
+      <AIInsights />
 
       <section>
         <div className="section-head">

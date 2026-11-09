@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { api } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { MODULES } from '../modules.js';
+import AIChatbot from './AIChatbot.jsx';
 
 export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
@@ -48,6 +49,7 @@ export default function Layout() {
       <main id="main" className="page">
         <Outlet />
       </main>
+      <AIChatbot />
     </>
   );
 }

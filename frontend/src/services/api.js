@@ -33,6 +33,7 @@ export const api = {
   post: (p, b = {}, headers) => request('POST', p, b, headers),
   patch: (p, b) => request('PATCH', p, b),
   del: (p) => request('DELETE', p),
+  delete: (p) => request('DELETE', p),
 };
 
 export const money = (value, currency = 'INR') =>

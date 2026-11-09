@@ -33,6 +33,7 @@ api.use('/auth', require('./modules/auth/routes'));
 api.use('/users', require('./modules/users/routes'));
 api.use('/dashboard', require('./modules/dashboard/routes'));
 api.use('/notifications', require('./modules/notifications/routes'));
+api.use('/ai', require('./modules/ai/routes'));
 // Customer-facing sector routers are mounted at the root; each guards only its own path prefixes.
 api.use(require('./modules/hospitality/routes'));
 api.use(require('./modules/entertainment/routes'));

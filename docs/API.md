@@ -141,3 +141,22 @@ Every money response carries `notice: "SIMULATED — NO REAL MONEY..."`. Amounts
 | GET /admin/finance/reconcile | Checks every wallet balance against the sum of its ledger entries |
 
 Transaction types: CREDIT (top-up), DEBIT (withdrawal), TRANSFER_OUT, TRANSFER_IN, REVERSAL. Statuses: DEMO_COMPLETED, REVERSED (plus PENDING and FAILED, reserved).
+
+
+## Phase 5: AI Enhancements (customer, any signed-in user)
+
+Base path `/api/v1/ai`. Powered by Gemini API with fallback NLP engine. Parameterized database queries, ground-truth only, sensitive personal information redacted.
+
+| Method and path | Notes |
+| --- | --- |
+| POST /ai/search | Natural-language smart search across Hospitality, Entertainment, Retail, and Finance. Understands intents, locations, dates, and budget filters. Returns actual MySQL records. |
+| GET /ai/search/suggest?q= | Live autocomplete suggestions matching active products, events, and hotels. |
+| GET /ai/search/history?limit= | User's recent search queries, intents, and extracted filters. |
+| DELETE /ai/search/history | Delete all search history for the authenticated user. |
+| GET /ai/chat/sessions | User's active and past AI chat sessions. |
+| POST /ai/chat/sessions | `{title?, moduleContext?}` Create a new chat session. |
+| GET /ai/chat/sessions/:id | Load session metadata and full message history with tool execution pills. |
+| DELETE /ai/chat/sessions/:id | Delete a chat session. |
+| POST /ai/chat/message | `{sessionId?, message, moduleContext, confirmed?, actionToken?}`. Handles conversational turns, tool execution loop, and confirmation tokens for transactional requests. |
+| GET /ai/recommendations?module&limit | "Recommended for You" engine grounded in user order, booking, and ticket activity. Never invents products or availability. |
+| GET /ai/insights | AI spending summaries, top category breakdown, month-over-month trends, and super-app cross-sector engagement. Includes mandatory simulated finance notice. |
