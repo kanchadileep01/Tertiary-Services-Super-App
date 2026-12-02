@@ -57,21 +57,26 @@ Prerequisites: Node.js 18+ (LTS), npm, MySQL 8 (MariaDB 10.5+ also works).
 
 ```bash
 # 1. Database user (once). Run in the mysql shell as root:
-#    CREATE USER 'tssa'@'localhost' IDENTIFIED BY 'choose-a-password';
+#    CREATE USER IF NOT EXISTS 'tssa'@'localhost' IDENTIFIED BY 'choose-a-password';
+#    ALTER USER 'tssa'@'localhost' IDENTIFIED BY 'choose-a-password';
 #    GRANT ALL PRIVILEGES ON tssa.*      TO 'tssa'@'localhost';
 #    GRANT ALL PRIVILEGES ON tssa_test.* TO 'tssa'@'localhost';   -- for the test suite
 #    The databases do not need to exist yet; the migrate script creates them
 #    (this needs the CREATE privilege on those names, which the grants above provide).
+#    If login reports ER_ACCESS_DENIED_ERROR, run the ALTER USER and GRANT statements
+#    again with the same password used for DB_PASSWORD below.
 
 # 2. Configure the backend once
 copy backend\.env.example backend\.env      (macOS/Linux: cp backend/.env.example backend/.env)
-#    then open backend/.env and set DB_PASSWORD to the password from step 1
+#    then open backend/.env and set DB_PASSWORD to that same MySQL password
 
 # 3. From the TOP folder (the one containing this README): install, create the database, run both apps
 npm install                   # installs the root tools plus backend and frontend dependencies
 npm run db:reset              # creates the schema and loads demo data
 npm run dev                   # API on http://localhost:4000, app on http://localhost:5173
 ```
+
+If the API is already running when you change `backend/.env`, restart it so it picks up the new credentials.
 
 Upgrading a database from an earlier phase? Run `npm run migrate` then `npm run seed` instead of `db:reset`; it keeps your data.
 

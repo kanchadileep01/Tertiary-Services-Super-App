@@ -4,7 +4,7 @@ import AIMessage from './AIMessage.jsx';
 
 const QUICK_PROMPTS = {
   general: [
-    'Find hotels in Mumbai under ₹15,000',
+    'Find hotels in Mumbai above ₹15,000',
     'What upcoming concerts are there in Delhi?',
     'Show top rated products in Retail',
     'How much did I spend this month?',
@@ -91,7 +91,7 @@ export default function AIChatWindow({ moduleContext = 'general', onClose }) {
       {
         id: 'welcome',
         role: 'model',
-        content: `Hello! I am your TSSA AI Assistant. How can I help you today with ${
+        content: `Hello! I am your CHATBOT AI Assistant. How can I help you today with ${
           moduleContext !== 'general' ? moduleContext.toUpperCase() : 'services across the super app'
         }?`,
         createdAt: new Date().toISOString(),
